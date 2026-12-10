@@ -35,7 +35,57 @@ CANDIDATES = [
     "Sorry I'm late \u2014 my neighbor's toddler waves every morning, and today she added a second wave I had to answer.",
 ]
 
-FINAL = CANDIDATES[0]
+# Composite scores per candidate, in CANDIDATES order, on the five axes the
+# shortlist was judged on: funny, unexpected, tight, repeatable, fit (0-10).
+# The smoke-detector line wins on scene and escalation: a dawn chirp everyone
+# recognises, interrogated across six suspects, landing on "the liar". The
+# toaster hostage line is the runner-up; it loses on repeatability because
+# the crumb-tray payoff needs the appliance explained.
+SCORES = [
+    (9.5, 9.0, 8.5, 9.0, 9.0),  # smoke detector interrogation
+    (9.0, 8.5, 8.5, 8.5, 9.0),  # toaster hostage
+    (8.5, 8.5, 8.0, 8.0, 8.5),  # Roomba herding
+    (8.5, 8.0, 8.0, 8.0, 8.0),  # pigeon parking
+    (8.0, 7.5, 8.5, 8.0, 8.0),  # Grandma voice notes
+    (8.0, 8.0, 7.5, 7.5, 8.0),  # Gerald the fern
+    (8.0, 8.0, 8.5, 7.5, 8.0),  # smart lock update
+    (7.5, 7.5, 8.5, 7.5, 8.0),  # bonus spin
+    (8.0, 7.5, 9.0, 8.0, 7.5),  # lone sock
+    (7.5, 7.0, 7.5, 8.0, 8.0),  # elevator chain
+    (8.0, 8.5, 7.5, 7.0, 7.5),  # sourdough escape
+    (7.0, 6.5, 8.5, 7.5, 8.0),  # keys in coat
+    (7.5, 7.5, 8.0, 7.0, 7.5),  # coffee descale
+    (7.5, 7.0, 7.0, 8.0, 7.5),  # sugar with interest
+    (7.5, 7.0, 8.5, 7.5, 7.0),  # mirror disagreement
+    (7.5, 7.5, 8.0, 7.0, 7.5),  # goldfish stare
+    (7.5, 8.0, 8.0, 7.0, 7.5),  # doorbell camera
+    (7.0, 6.5, 8.5, 7.5, 7.5),  # toddler second wave
+]
+
+WEIGHTS = (0.35, 0.25, 0.15, 0.15, 0.10)  # funny, unexpected, tight, repeatable, fit
+
+
+def composite(scores):
+    return sum(score * weight for score, weight in zip(scores, WEIGHTS))
+
+
+def select_final():
+    """Pick the gate-valid candidate with the highest composite score.
+
+    Ties break toward the earlier shortlist position, so the choice is
+    deterministic across runs.
+    """
+    if len(SCORES) != len(CANDIDATES):
+        raise ValueError("every candidate needs a score row")
+    best = None
+    best_key = None
+    for index, (candidate, scores) in enumerate(zip(CANDIDATES, SCORES)):
+        check(candidate)
+        key = (composite(scores), -index)
+        if best_key is None or key > best_key:
+            best_key = key
+            best = candidate
+    return best
 
 
 def check(text):
@@ -49,6 +99,9 @@ def check(text):
     if not 1 <= len(text) <= 200:
         raise ValueError("entry must be 1 to 200 characters")
     return text
+
+
+FINAL = select_final()
 
 
 def write_entry(text):
